@@ -14,7 +14,8 @@ extension FolderOrganizer {
         dryRun: Bool = false,
         enableTagging: Bool = true,
         source: OrganizationEntrySource = .manual,
-        modeOverride: OrganizationMode? = nil
+        modeOverride: OrganizationMode? = nil,
+        reviewedProjectPlanID: UUID? = nil
     ) async throws {
         // Double-apply guard: a second apply while file moves are in flight is a
         // no-op with user feedback, preserving a single history entry. Checked
@@ -30,6 +31,9 @@ extension FolderOrganizer {
         }
         guard currentPlan != nil else {
             throw OrganizationError.noCurrentPlan
+        }
+        if !dryRun, let plan = currentPlan {
+            try ProjectInbox.authorize(project: plan.inboxProject, planID: plan.id, reviewedID: reviewedProjectPlanID)
         }
         if let planBaseURL = currentPlanBaseURL,
            planBaseURL.resolvingSymlinksInPath().standardizedFileURL

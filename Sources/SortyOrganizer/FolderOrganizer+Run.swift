@@ -165,14 +165,15 @@ extension FolderOrganizer {
             }
 
             let (filesWithHashes, duplicateContext) = try await duplicateDetectionPhase(files: files)
+            let inbox = ProjectInbox.selected.flatMap { $0.active(in: directory) ? $0 : nil }
             let (plan, instructions, personaPrompt, imagePayload) = try await aiAnalysisPhase(
                 files: filesWithHashes,
                 directory: directory,
-                customPrompt: customPrompt,
+                customPrompt: inbox?.prompt(customPrompt ?? customInstructions) ?? customPrompt,
                 temperature: temperature,
                 duplicateContext: duplicateContext
             )
-            let validatedPlan = try await validationPhase(
+            var validatedPlan = try await validationPhase(
                 plan: plan,
                 files: filesWithHashes,
                 directory: directory,
@@ -181,11 +182,12 @@ extension FolderOrganizer {
                 temperature: temperature,
                 imagePayload: imagePayload
             )
-            handleLearningToolCall(
-                from: validatedPlan,
-                source: .manual,
-                folderPath: directory.path
-            )
+            if let inbox {
+                validatedPlan.inboxProject = inbox.name
+                validatedPlan.learningToolCall = nil
+            } else {
+                handleLearningToolCall(from: validatedPlan, source: .manual, folderPath: directory.path)
+            }
 
             try checkCancellation()
 
@@ -629,7 +631,9 @@ extension FolderOrganizer {
             completedAnalysisBatchCount += 1
         }
 
-        if let resolvedDirectory {
+        if ProjectInbox.selected != nil {
+            resumeCheckpoint = nil
+        } else if let resolvedDirectory {
             resumeCheckpoint = OrganizationResumeCheckpoint(
                 files: files,
                 directory: resolvedDirectory,

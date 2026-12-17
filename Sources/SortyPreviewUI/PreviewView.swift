@@ -366,6 +366,9 @@ package struct PreviewView: View {
     }
 
     private var applyConfirmationMessage: String {
+        if let name = displayedPlan.inboxProject {
+            return "项目「\(name)」将整理 \(displayedPlan.totalFiles) 个文件，含 \(renameCount) 个重命名。确认应用预览中的更改？"
+        }
         switch mode {
         case .renameOnly:
             return "\(renameCount) suggested name changes will be applied in place. \(displayedPlan.unorganizedFiles.count) files will be left unchanged."
@@ -439,11 +442,11 @@ package struct PreviewView: View {
         let resolvedURL = appState.resolveSelectedDirectoryWithAccess() ?? baseURL
         Task { @MainActor in
             do {
-                try await organizer.apply(at: resolvedURL, dryRun: false, enableTagging: settingsViewModel.config.enableFileTagging)
+                try await organizer.apply(at: resolvedURL, dryRun: false, enableTagging: settingsViewModel.config.enableFileTagging, reviewedProjectPlanID: planToApply.id)
                 if case .completed = organizer.state {
                     // Record accepted placements only after the apply actually completed,
                     // so failed or cancelled applies don't write false positive examples.
-                    recordAcceptedPlacements(from: planToApply)
+                    if planToApply.inboxProject == nil { recordAcceptedPlacements(from: planToApply) }
                     isApplying = false
                 }
             } catch is CancellationError {

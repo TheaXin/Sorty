@@ -1,3 +1,11 @@
+# Sorty · 有期限的 AI 项目收件箱
+
+[安装、使用、技术说明和测试记录](docs/ProjectInbox.md) · [GPL-3.0](LICENSE)
+
+2026-12-17 源码预览。为一个文件夹临时启用项目规则，在原有预览里确认后应用。下方为上游说明，下载按钮指向原版。
+
+---
+
 <h1 align="center">Sorty <img src="Sources/SortyLib/Resources/Images/SortyMascotHead.png" alt="Sorty logo" width="32" style="vertical-align:middle; height:32px; display:inline-block; margin:0 8px;" /> - Smart Folder Organizer for macOS</h1>
 
 

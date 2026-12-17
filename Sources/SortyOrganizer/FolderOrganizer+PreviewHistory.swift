@@ -259,7 +259,7 @@ extension FolderOrganizer {
     private func withRevertGuard<T>(
         entryIDs: [UUID],
         path: String,
-        operation: @escaping () async throws -> T
+        operation: @escaping @MainActor () async throws -> T
     ) async throws -> T {
         let normalizedPath = normalizedRevertPath(path)
         let didAcquire = await revertOperationTracker.begin(entryIDs: entryIDs, path: normalizedPath)

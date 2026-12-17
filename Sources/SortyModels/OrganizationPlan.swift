@@ -33,6 +33,7 @@ public struct LearningToolCall: Codable, Hashable, Sendable {
 
 public struct OrganizationPlan: Codable, Identifiable, Hashable, Sendable {
     public let id: UUID
+    public var inboxProject: String?
     public var sessionName: String?
     public var suggestions: [FolderSuggestion]
     public var unorganizedFiles: [FileItem] // Keep for backward compatibility/UI logic
@@ -54,6 +55,7 @@ public struct OrganizationPlan: Codable, Identifiable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id
+        case inboxProject
         case sessionName
         case suggestions
         case unorganizedFiles
@@ -107,6 +109,7 @@ public struct OrganizationPlan: Codable, Identifiable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        inboxProject = try container.decodeIfPresent(String.self, forKey: .inboxProject)
         sessionName = try container.decodeIfPresent(String.self, forKey: .sessionName)
         suggestions = try container.decodeIfPresent([FolderSuggestion].self, forKey: .suggestions) ?? []
         unorganizedFiles = try container.decodeIfPresent([FileItem].self, forKey: .unorganizedFiles) ?? []

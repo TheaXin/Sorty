@@ -225,7 +225,7 @@ public class FolderOrganizer: ObservableObject, StreamingDelegate {
     var currentRunInstructions = ""
     var modelExcludedCurrentRun = false
     var currentRunLearningExcluded: Bool {
-        modelExcludedCurrentRun
+        currentPlan?.inboxProject != nil || modelExcludedCurrentRun
             || LearningsManager.instructionsExcludeCurrentRun(currentRunInstructions)
     }
 

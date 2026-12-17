@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import SortyFileSystem
+import SortyModels
 
 struct ReadyToOrganizeView: View {
     @SortyHotReload var hotReload
@@ -138,6 +139,9 @@ struct ReadyToOrganizeView: View {
 
             // Instructions card
             WorkflowCard(title: "Instructions", icon: "text.bubble") {
+                if mode != .renameOnly, let directory = appState.selectedDirectory {
+                    ProjectInboxEditor(directory: directory)
+                }
                 instructionsContent
             }
             .opacity(hasAppeared ? 1 : 0)
@@ -336,3 +340,59 @@ struct ReadyToOrganizeView: View {
 
 }
 
+
+private struct ProjectInboxEditor: View {
+    let directory: URL
+    @AppStorage(ProjectInbox.key) private var stored = Data()
+    @State private var expanded = false
+    @State private var project = ProjectInbox()
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("项目名称", text: $project.name)
+                    .accessibilityIdentifier("inbox.name")
+                TextField("每行一条规则，例如将课程讲义放入 Marketing/讲义", text: $project.rules, axis: .vertical)
+                    .lineLimit(2...6)
+                    .accessibilityIdentifier("inbox.rules")
+                DatePicker("到期时间", selection: $project.expires)
+                    .accessibilityIdentifier("inbox.expiry")
+                Toggle("启用项目规则", isOn: $project.enabled)
+                    .accessibilityIdentifier("inbox.enabled")
+                    .onChange(of: project.enabled) { _, enabled in
+                        if enabled { project.folder = directory.standardizedFileURL.path }
+                    }
+                if project.enabled {
+                    Text(project.folder).font(.caption).textSelection(.enabled)
+                    if project.folder != directory.standardizedFileURL.path {
+                        Button("改为当前文件夹") { project.folder = directory.standardizedFileURL.path }
+                            .accessibilityIdentifier("inbox.rebind")
+                    }
+                }
+                Text("仅用于手动整理。请在预览中核对文件和目标位置。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 6)
+        } label: {
+            TimelineView(.periodic(from: .now, by: 30)) { clock in
+                HStack {
+                    Label("项目收件箱", systemImage: "tray")
+                    Spacer()
+                    Text(status(clock.date)).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("inbox.editor")
+        .onAppear { project = ProjectInbox.load(stored) }
+        .onChange(of: project) { _, value in
+            if let data = try? JSONEncoder().encode(value) { stored = data }
+        }
+    }
+
+    private func status(_ now: Date) -> String {
+        if !project.enabled { return "未启用" }
+        if now >= project.expires { return "已到期" }
+        if project.folder != directory.standardizedFileURL.path { return "其他文件夹" }
+        return project.active(in: directory, now: now) ? project.name : "请填写名称和规则"
+    }
+}

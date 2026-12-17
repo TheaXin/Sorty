@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
+import SortyModels
 import UniformTypeIdentifiers
 import SortyFileSystem
 
@@ -212,7 +213,11 @@ extension OrganizeView {
                     try await verifyProviderForOrganization()
                 }
                 try await appState.prepareForManualOrganization(at: directory)
-                try await organizer.organize(directory: directory)
+                let inbox = ProjectInbox.load(UserDefaults.standard.data(forKey: ProjectInbox.key) ?? Data())
+                let selected = settingsViewModel.config.mode != .renameOnly && inbox.active(in: directory)
+                try await ProjectInbox.$selected.withValue(selected ? inbox : nil) {
+                    try await organizer.organize(directory: directory)
+                }
             } catch is CancellationError {
                 return
             } catch {
